@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashAcademy IRT Assessment Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #5a67d8;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .panel h2 {
+            color: #5a67d8;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        
+        .grade-thresholds {
+            position: relative;
+            height: 30px;
+            margin-bottom: 5px;
+            border-radius: 10px 10px 0 0;
+            overflow: hidden;
+        }
+        
+        .grade-section {
+            position: absolute;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-right: 2px solid rgba(0, 0, 0, 0.2);
+        }
+        
+        .grade-section:last-child {
+            border-right: none;
+        }
+        
+        .grade-label {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2d3748;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
+        }
+        
+        .threshold-line {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+        
+        .threshold-line::after {
+            content: attr(title);
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75em;
+            color: #718096;
+            white-space: nowrap;
+        }
+        
+        .trait-scale {
+            position: relative;
+            height: 80px;
+            background: linear-gradient(90deg, 
+                #ff6b6b 0%, 
+                #ffd93d 25%, 
+                #6bcf7f 50%, 
+                #4ecdc4 75%, 
+                #4834d4 100%);
+            border-radius: 0 0 10px 10px;
+            margin: 0 0 20px 0;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .trait-marker {
+            position: absolute;
+            top: -10px;
+            width: 20px;
+            height: 100px;
+            background: #333;
+            border-radius: 10px;
+            transform: translateX(-50%);
+            transition: left 0.5s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+        
+        .trait-marker::after {
+            content: attr(data-value);
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            white-space: nowrap;
+        }
+        
+        .proposed-marker {
+            position: absolute;
+            top: -5px;
+            width: 10px;
+            height: 90px;
+            background: rgba(255, 165, 0, 0.7);
+            border-radius: 5px;
+            transform: translateX(-50%);
+            transition: left 0.5s ease;
+            z-index: 1;
+        }
+        
+        .question-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .question-number {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+        
+        .item-info {
+            font-size: 0.9em;
+            margin: 10px 0;
+            opacity: 0.9;
+        }
+        
+        .answer-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-correct {
+            background: #6bcf7f;
+            color: white;
+            box-shadow: 0 5px 15px rgba(107, 207, 127, 0.3);
+        }
+        
+        .btn-correct:hover {
+            background: #5ab86a;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(107, 207, 127, 0.4);
+        }
+        
+        .btn-incorrect {
+            background: #ff6b6b;
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+        
+        .btn-incorrect:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255, 107, 107, 0.4);
+        }
+        
+        .btn-start {
+            background: #5a67d8;
+            color: white;
+            padding: 20px 60px;
+            font-size: 1.3em;
+            margin: 20px auto;
+            display: block;
+            box-shadow: 0 5px 15px rgba(90, 103, 216, 0.3);
+        }
+        
+        .btn-start:hover {
+            background: #4c51bf;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(90, 103, 216, 0.4);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .formula-display {
+            background: #f8f9fa;
+            border-left: 4px solid #5a67d8;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+        
+        .formula-title {
+            font-weight: bold;
+            color: #5a67d8;
+            margin-bottom: 10px;
+        }
+        
+        .history {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .history-item {
+            background: #f7fafc;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #e2e8f0;
+        }
+        
+        .history-item.correct {
+            border-left-color: #6bcf7f;
+        }
+        
+        .history-item.incorrect {
+            border-left-color: #ff6b6b;
+        }
+        
+        .completion-message {
+            background: linear-gradient(135deg, #6bcf7f 0%, #4ecdc4 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .grade-display {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .item-pool {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        .pool-item {
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.8em;
+        }
+        
+        .pool-item.selected {
+            background: #5a67d8;
+            color: white;
+        }
+        
+        .convergence-alert {
+            background: linear-gradient(135deg, #6bcf7f 0%, #4ecdc4 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+            display: none;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.9; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 FlashAcademy IRT Assessment Simulation</h1>
+        
+        <div id="startScreen">
+            <div class="panel" style="text-align: center; padding: 40px;">
+                <h2>Welcome to the Assessment Simulation</h2>
+                <p style="margin: 20px 0; line-height: 1.6;">
+                    This simulation demonstrates the Item Response Theory (IRT) and Computer Adaptive Testing (CAT) 
+                    algorithms used in the FlashAcademy Assessment Platform. Watch how the trait level (θ) changes 
+                    as you progress through the assessment.
+                </p>
+                <button class="btn btn-start" onclick="startAssessment()">Start Assessment</button>
+            </div>
+        </div>
+        
+        <div id="assessmentScreen" style="display: none;">
+            <div style="text-align: right; margin-bottom: 20px;">
+                <button class="btn" style="background: #718096; color: white; padding: 10px 20px;" onclick="resetAssessment()">
+                    🔄 Reset Assessment
+                </button>
+            </div>
+            <div class="dashboard">
+                <div class="panel">
+                    <h2>📊 Trait Level Visualization</h2>
+                    <div class="grade-thresholds">
+                        <div class="grade-section" style="left: 0%; width: 20%; background: rgba(255, 107, 107, 0.2);">
+                            <span class="grade-label">A</span>
+                        </div>
+                        <div class="grade-section" style="left: 20%; width: 20%; background: rgba(255, 217, 61, 0.2);">
+                            <span class="grade-label">B</span>
+                        </div>
+                        <div class="grade-section" style="left: 40%; width: 20%; background: rgba(107, 207, 127, 0.2);">
+                            <span class="grade-label">C</span>
+                        </div>
+                        <div class="grade-section" style="left: 60%; width: 20%; background: rgba(78, 205, 196, 0.2);">
+                            <span class="grade-label">D</span>
+                        </div>
+                        <div class="grade-section" style="left: 80%; width: 20%; background: rgba(72, 52, 212, 0.2);">
+                            <span class="grade-label">E</span>
+                        </div>
+                        <div class="threshold-line" style="left: 20%;" title="-1.8"></div>
+                        <div class="threshold-line" style="left: 40%;" title="-0.6"></div>
+                        <div class="threshold-line" style="left: 60%;" title="0.6"></div>
+                        <div class="threshold-line" style="left: 80%;" title="1.8"></div>
+                    </div>
+                    <div class="trait-scale">
+                        <div class="trait-marker" id="traitMarker" data-value="-3.00"></div>
+                        <div class="proposed-marker" id="proposedMarker"></div>
+                    </div>
+                    <div class="scale-labels">
+                        <span>-3</span>
+                        <span>-2</span>
+                        <span>-1</span>
+                        <span>0</span>
+                        <span>1</span>
+                        <span>2</span>
+                        <span>3</span>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-label">Current Trait (θ)</div>
+                            <div class="stat-value" id="currentTrait">-3.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Proposed Trait (θₙ)</div>
+                            <div class="stat-value" id="proposedTrait">-3.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Standard Error</div>
+                            <div class="stat-value" id="standardError">∞</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Scale Factor</div>
+                            <div class="stat-value" id="scaleFactor">1.00</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <h2>📈 Assessment Progress</h2>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-label">Questions Answered</div>
+                            <div class="stat-value" id="questionsAnswered">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Correct Answers</div>
+                            <div class="stat-value" id="correctAnswers">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Information Sum</div>
+                            <div class="stat-value" id="infoSum">0.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Current Grade</div>
+                            <div class="stat-value" id="currentGrade">A</div>
+                        </div>
+                    </div>
+                    
+                    <div class="history" id="history">
+                        <h3 style="margin-top: 20px; margin-bottom: 10px;">Answer History</h3>
+                        <div id="historyList"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="convergence-alert" id="convergenceAlert">
+                🎯 CONVERGENCE REACHED! Assessment will complete shortly...
+            </div>
+            
+            <div class="question-panel" id="questionPanel">
+                <div class="question-number" id="questionNumber">Question 1</div>
+                <div class="item-info" id="itemInfo">Loading...</div>
+                <div class="answer-buttons">
+                    <button class="btn btn-correct" onclick="answerQuestion(true)">✓ Correct</button>
+                    <button class="btn btn-incorrect" onclick="answerQuestion(false)">✗ Incorrect</button>
+                </div>
+            </div>
+            
+            <div class="dashboard">
+                <div class="panel">
+                    <h2>🧮 Current Calculations</h2>
+                    <div class="formula-display" id="probabilityCalc">
+                        <div class="formula-title">Probability Calculation:</div>
+                        <div id="probabilityFormula">P(correct|θ) = e^(θ-b) / (1 + e^(θ-b))</div>
+                    </div>
+                    <div class="formula-display" id="informationCalc">
+                        <div class="formula-title">Information Calculation:</div>
+                        <div id="informationFormula">I(θ) = P(θ) × Q(θ)</div>
+                    </div>
+                    <div class="formula-display" id="seCalc">
+                        <div class="formula-title">Standard Error Calculation:</div>
+                        <div id="seFormula">SE(θ) = 1 / √(ΣInformation)</div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <h2>🎯 Item Selection Pool</h2>
+                    <p style="margin-bottom: 10px; font-size: 0.9em;">
+                        Items for θ = <span id="poolTheta">-3.00</span>
+                    </p>
+                    <p style="margin-bottom: 10px; font-size: 0.85em; color: #718096;">
+                        Selection Criteria: I(θ) ≥ 0.244<br>
+                        Items in Pool: <span id="poolSize">0</span>
+                    </p>
+                    <div class="item-pool" id="itemPool"></div>
+                    <div style="margin-top: 15px;">
+                        <div class="stat-item">
+                            <div class="stat-label">Selected Item</div>
+                            <div class="stat-value" id="selectedItem">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Item Difficulty (b)</div>
+                            <div class="stat-value" id="itemDifficulty">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Item Information</div>
+                            <div class="stat-value" id="itemInformation">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="completionScreen" style="display: none;">
+            <div class="completion-message">
+                <h2 style="font-size: 2em; margin-bottom: 20px;">🎉 Assessment Complete!</h2>
+                <div class="grade-display" id="finalGrade">A</div>
+                <div style="font-size: 1.2em; margin-bottom: 10px;">Final Trait Level: <span id="finalTrait">0.00</span></div>
+                <div style="font-size: 1.1em; margin-bottom: 10px;">Questions Answered: <span id="finalQuestions">0</span></div>
+                <div style="font-size: 1.1em; margin-bottom: 20px;">Standard Error: <span id="finalSE">0.00</span></div>
+                <button class="btn btn-start" onclick="resetAssessment()">Start New Assessment</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Item difficulties from the CSV (sample of items)
+        const items = [
+            {id: "LISTENING_1", difficulty: -3}, {id: "LISTENING_2", difficulty: -3},
+            {id: "LISTENING_3", difficulty: -2.82}, {id: "LISTENING_4", difficulty: -2.7},
+            {id: "LISTENING_5", difficulty: -2.52}, {id: "LISTENING_6", difficulty: -2.4},
+            {id: "LISTENING_7", difficulty: -2.22}, {id: "LISTENING_8", difficulty: -2.1},
+            {id: "LISTENING_9", difficulty: -1.92}, {id: "LISTENING_10", difficulty: -1.8},
+            {id: "LISTENING_11", difficulty: -1.68}, {id: "LISTENING_12", difficulty: -1.56},
+            {id: "LISTENING_13", difficulty: -1.44}, {id: "LISTENING_14", difficulty: -1.32},
+            {id: "LISTENING_15", difficulty: -1.2}, {id: "LISTENING_16", difficulty: -1.08},
+            {id: "LISTENING_17", difficulty: -0.96}, {id: "LISTENING_18", difficulty: -0.84},
+            {id: "LISTENING_19", difficulty: -0.72}, {id: "LISTENING_20", difficulty: -0.6},
+            {id: "LISTENING_21", difficulty: -0.48}, {id: "LISTENING_22", difficulty: -0.36},
+            {id: "LISTENING_23", difficulty: -0.24}, {id: "LISTENING_24", difficulty: -0.12},
+            {id: "LISTENING_25", difficulty: 0}, {id: "LISTENING_26", difficulty: 0.12},
+            {id: "LISTENING_27", difficulty: 0.24}, {id: "LISTENING_28", difficulty: 0.36},
+            {id: "LISTENING_29", difficulty: 0.48}, {id: "LISTENING_30", difficulty: 0.6},
+            {id: "LISTENING_31", difficulty: 0.72}, {id: "LISTENING_32", difficulty: 0.84},
+            {id: "LISTENING_33", difficulty: 0.96}, {id: "LISTENING_34", difficulty: 1.08},
+            {id: "LISTENING_35", difficulty: 1.2}, {id: "LISTENING_36", difficulty: 1.32},
+            {id: "LISTENING_37", difficulty: 1.44}, {id: "LISTENING_38", difficulty: 1.56},
+            {id: "LISTENING_39", difficulty: 1.68}, {id: "LISTENING_40", difficulty: 1.8},
+            {id: "LISTENING_41", difficulty: 1.92}, {id: "LISTENING_42", difficulty: 2.1},
+            {id: "LISTENING_43", difficulty: 2.22}, {id: "LISTENING_44", difficulty: 2.4},
+            {id: "LISTENING_45", difficulty: 2.52}, {id: "LISTENING_46", difficulty: 2.7},
+            {id: "LISTENING_47", difficulty: 2.82}, {id: "LISTENING_48", difficulty: 3}
+        ];
+        
+        // Assessment state
+        let assessmentState = {
+            currentTrait: -3,
+            proposedTrait: -3,
+            questionsAnswered: 0,
+            correctAnswers: 0,
+            informationSum: 0,
+            standardError: Infinity,
+            scaleFactor: 1,
+            j: 0,
+            history: [],
+            currentItem: null,
+            itemPool: [],
+            isComplete: false
+        };
+        
+        // Constants
+        const INFORMATION_WINDOW = 0.244;
+        const SE_THRESHOLD = 0.415;
+        const DIFFICULTY_DELTA_REDUCER = 0.94;
+        
+        function startAssessment() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('assessmentScreen').style.display = 'block';
+            selectNextItem();
+        }
+        
+        function calculateProbability(theta, difficulty) {
+            const exponent = theta - difficulty;
+            return Math.exp(exponent) / (1 + Math.exp(exponent));
+        }
+        
+        function calculateInformation(probability) {
+            return probability * (1 - probability);
+        }
+        
+        function calculateStandardError() {
+            if (assessmentState.informationSum === 0) return Infinity;
+            return 1 / Math.sqrt(assessmentState.informationSum);
+        }
+        
+        function selectNextItem() {
+            // Calculate probabilities and information for all items
+            const itemsWithInfo = items.map(item => {
+                const probability = calculateProbability(assessmentState.proposedTrait, item.difficulty);
+                const information = calculateInformation(probability);
+                return { ...item, probability, information };
+            });
+            
+            // According to the documentation: 
+            // "A pool of potential questions is returned where I(θ) ± Information Window"
+            // With Information Window = 0.244
+            // This means select items where Information >= 0.244
+            // (Since max Information is 0.25, this effectively means I >= maxI - 0.006)
+            
+            assessmentState.itemPool = itemsWithInfo.filter(item => 
+                item.information >= INFORMATION_WINDOW
+            );
+            
+            // If no items meet the threshold (can happen at extreme trait values)
+            // select the items with highest information
+            if (assessmentState.itemPool.length === 0) {
+                // Sort by information (highest first) and take top items
+                assessmentState.itemPool = itemsWithInfo
+                    .sort((a, b) => b.information - a.information)
+                    .slice(0, 5);
+            }
+            
+            // Select random item from pool
+            const randomIndex = Math.floor(Math.random() * assessmentState.itemPool.length);
+            assessmentState.currentItem = assessmentState.itemPool[randomIndex];
+            
+            // Store the current calculation values with the item
+            assessmentState.currentItem.probability = calculateProbability(assessmentState.proposedTrait, assessmentState.currentItem.difficulty);
+            assessmentState.currentItem.information = calculateInformation(assessmentState.currentItem.probability);
+            
+            // Update item pool display
+            updateItemPoolDisplay();
+            updateDisplay();
+        }
+        
+        function updateItemPoolDisplay() {
+            const poolDiv = document.getElementById('itemPool');
+            poolDiv.innerHTML = assessmentState.itemPool.map(item => 
+                `<div class="pool-item ${item === assessmentState.currentItem ? 'selected' : ''}" title="I=${item.information.toFixed(4)}">
+                    ${item.id.substring(10)} (b=${item.difficulty.toFixed(2)}, I=${item.information.toFixed(3)})
+                </div>`
+            ).join('');
+            
+            document.getElementById('selectedItem').textContent = assessmentState.currentItem.id.substring(10);
+            document.getElementById('itemDifficulty').textContent = assessmentState.currentItem.difficulty.toFixed(2);
+            document.getElementById('itemInformation').textContent = assessmentState.currentItem.information.toFixed(4);
+            
+            // Update pool theta display
+            document.getElementById('poolTheta').textContent = assessmentState.proposedTrait.toFixed(2);
+            
+            // Update pool size
+            document.getElementById('poolSize').textContent = assessmentState.itemPool.length;
+        }
+        
+        function answerQuestion(isCorrect) {
+            if (assessmentState.isComplete) return;
+            
+            assessmentState.questionsAnswered++;
+            if (isCorrect) assessmentState.correctAnswers++;
+            
+            // Add to history
+            assessmentState.history.push({
+                question: assessmentState.questionsAnswered,
+                item: assessmentState.currentItem.id,
+                difficulty: assessmentState.currentItem.difficulty,
+                correct: isCorrect,
+                trait: assessmentState.currentTrait,
+                proposedTrait: assessmentState.proposedTrait,
+                information: assessmentState.currentItem.information
+            });
+            
+            // Update information sum
+            assessmentState.informationSum += assessmentState.currentItem.information;
+            
+            // Calculate new standard error
+            assessmentState.standardError = calculateStandardError();
+            
+            // Check for consecutive answers to update scale factor
+            // Scale factor is only applied after 2 questions have been answered
+            if (assessmentState.questionsAnswered >= 2 && assessmentState.history.length >= 2) {
+                const last2 = assessmentState.history.slice(-2);
+                // Check if the last 2 answers are the same (both correct or both incorrect)
+                if (last2[0].correct === last2[1].correct) {
+                    assessmentState.j++;
+                    assessmentState.scaleFactor = Math.pow(DIFFICULTY_DELTA_REDUCER, assessmentState.j);
+                }
+                // Note: j is NOT reset if pattern breaks - it only increases
+            }
+            
+            // Update trait levels based on CAT algorithm
+            if (assessmentState.questionsAnswered > 1) {
+                if (isCorrect) {
+                    assessmentState.currentTrait = assessmentState.proposedTrait;
+                    assessmentState.proposedTrait = assessmentState.proposedTrait + (0.5 * assessmentState.scaleFactor);
+                } else {
+                    assessmentState.currentTrait = assessmentState.proposedTrait - (0.5 * assessmentState.scaleFactor);
+                    assessmentState.proposedTrait = assessmentState.proposedTrait - (0.5 * assessmentState.scaleFactor);
+                }
+            } else {
+                // First question logic - no scale factor applied
+                if (isCorrect) {
+                    assessmentState.proposedTrait = assessmentState.proposedTrait + 0.5;
+                } else {
+                    assessmentState.proposedTrait = assessmentState.proposedTrait - 0.5;
+                }
+            }
+            
+            // Clamp values to [-3, 3]
+            assessmentState.currentTrait = Math.max(-3, Math.min(3, assessmentState.currentTrait));
+            assessmentState.proposedTrait = Math.max(-3, Math.min(3, assessmentState.proposedTrait));
+            
+            // Update display first to show the current state
+            updateDisplay();
+            
+            // Check for convergence AFTER updating display
+            if (assessmentState.standardError <= SE_THRESHOLD && assessmentState.questionsAnswered >= 3) {
+                // Show convergence alert
+                document.getElementById('convergenceAlert').style.display = 'block';
+                document.getElementById('questionPanel').style.opacity = '0.5';
+                document.getElementById('questionPanel').style.pointerEvents = 'none';
+                
+                // Add a small delay to show the final state before completing
+                setTimeout(() => {
+                    completeAssessment();
+                }, 2000);
+            } else {
+                selectNextItem();
+            }
+        }
+        
+        function getGrade(trait) {
+            if (trait <= -1.8) return 'A';
+            if (trait <= -0.6) return 'B';
+            if (trait <= 0.6) return 'C';
+            if (trait <= 1.8) return 'D';
+            return 'E';
+        }
+        
+        function updateDisplay() {
+            // Update trait markers
+            const traitPosition = ((assessmentState.currentTrait + 3) / 6) * 100;
+            const proposedPosition = ((assessmentState.proposedTrait + 3) / 6) * 100;
+            
+            document.getElementById('traitMarker').style.left = `${traitPosition}%`;
+            document.getElementById('traitMarker').setAttribute('data-value', assessmentState.currentTrait.toFixed(2));
+            document.getElementById('proposedMarker').style.left = `${proposedPosition}%`;
+            
+            // Update stats
+            document.getElementById('currentTrait').textContent = assessmentState.currentTrait.toFixed(2);
+            document.getElementById('proposedTrait').textContent = assessmentState.proposedTrait.toFixed(2);
+            document.getElementById('standardError').textContent = 
+                assessmentState.standardError === Infinity ? '∞' : assessmentState.standardError.toFixed(3);
+            document.getElementById('scaleFactor').textContent = assessmentState.scaleFactor.toFixed(3);
+            document.getElementById('questionsAnswered').textContent = assessmentState.questionsAnswered;
+            document.getElementById('correctAnswers').textContent = assessmentState.correctAnswers;
+            document.getElementById('infoSum').textContent = assessmentState.informationSum.toFixed(3);
+            document.getElementById('currentGrade').textContent = getGrade(assessmentState.currentTrait);
+            
+            // Update question panel
+            document.getElementById('questionNumber').textContent = `Question ${assessmentState.questionsAnswered + 1}`;
+            
+            // Recalculate probability for current item to ensure consistency
+            const currentProbability = calculateProbability(assessmentState.proposedTrait, assessmentState.currentItem.difficulty);
+            const currentInformation = calculateInformation(currentProbability);
+            
+            document.getElementById('itemInfo').innerHTML = `
+                Item: ${assessmentState.currentItem.id}<br>
+                Difficulty: ${assessmentState.currentItem.difficulty.toFixed(2)}<br>
+                P(correct): ${currentProbability.toFixed(3)}
+            `;
+            
+            // Update formulas with actual values - ensure we use the CURRENT item's difficulty
+            const exponent = assessmentState.proposedTrait - assessmentState.currentItem.difficulty;
+            const expValue = Math.exp(exponent);
+            const calculatedProb = expValue / (1 + expValue);
+            
+            document.getElementById('probabilityFormula').innerHTML = `
+                P(correct|θ=${assessmentState.proposedTrait.toFixed(2)}) = 
+                e^(${assessmentState.proposedTrait.toFixed(2)} - (${assessmentState.currentItem.difficulty.toFixed(2)})) / 
+                (1 + e^(${assessmentState.proposedTrait.toFixed(2)} - (${assessmentState.currentItem.difficulty.toFixed(2)})))
+                <br>= e^(${exponent.toFixed(4)}) / (1 + e^(${exponent.toFixed(4)}))
+                <br>= ${expValue.toFixed(4)} / ${(1 + expValue).toFixed(4)}
+                <br>= ${calculatedProb.toFixed(4)}
+            `;
+            
+            document.getElementById('informationFormula').innerHTML = `
+                I(θ) = ${calculatedProb.toFixed(4)} × 
+                ${(1 - calculatedProb).toFixed(4)} = 
+                ${currentInformation.toFixed(4)}
+            `;
+            
+            document.getElementById('seFormula').innerHTML = `
+                SE(θ) = 1 / √(${assessmentState.informationSum.toFixed(3)}) = 
+                ${assessmentState.standardError === Infinity ? '∞' : assessmentState.standardError.toFixed(3)}
+                ${assessmentState.standardError <= SE_THRESHOLD ? ' <span style="color: #6bcf7f; font-weight: bold;">✓ CONVERGENCE REACHED!</span>' : 
+                  ` (Threshold: ${SE_THRESHOLD})`}
+            `;
+            
+            // Update history with information value
+            const historyDiv = document.getElementById('historyList');
+            historyDiv.innerHTML = assessmentState.history.map(h => `
+                <div class="history-item ${h.correct ? 'correct' : 'incorrect'}">
+                    <span>Q${h.question}: ${h.item.substring(10)} (b=${h.difficulty.toFixed(2)})</span>
+                    <span style="font-size: 0.8em;">I=${h.information ? h.information.toFixed(3) : '0.000'}</span>
+                    <span>${h.correct ? '✓' : '✗'}</span>
+                </div>
+            `).reverse().join('');
+        }
+        
+        function completeAssessment() {
+            assessmentState.isComplete = true;
+            document.getElementById('assessmentScreen').style.display = 'none';
+            document.getElementById('completionScreen').style.display = 'block';
+            
+            document.getElementById('finalGrade').textContent = getGrade(assessmentState.currentTrait);
+            document.getElementById('finalTrait').textContent = assessmentState.currentTrait.toFixed(3);
+            document.getElementById('finalQuestions').textContent = assessmentState.questionsAnswered;
+            document.getElementById('finalSE').textContent = assessmentState.standardError.toFixed(3);
+        }
+        
+        function resetAssessment() {
+            assessmentState = {
+                currentTrait: -3,
+                proposedTrait: -3,
+                questionsAnswered: 0,
+                correctAnswers: 0,
+                informationSum: 0,
+                standardError: Infinity,
+                scaleFactor: 1,
+                j: 0,
+                history: [],
+                currentItem: null,
+                itemPool: [],
+                isComplete: false
+            };
+            
+            // Hide convergence alert
+            document.getElementById('convergenceAlert').style.display = 'none';
+            document.getElementById('questionPanel').style.opacity = '1';
+            document.getElementById('questionPanel').style.pointerEvents = 'auto';
+            
+            document.getElementById('completionScreen').style.display = 'none';
+            document.getElementById('assessmentScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+            document.getElementById('historyList').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

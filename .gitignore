@@ -1,0 +1,12 @@
+# Ignore all __pycache__ directories
+**/__pycache__/
+
+# Ignore all .env files
+*.env
+*.env.*
+
+# Ignore the tmp directory
+tmp/
+
+# Ignore venv directory
+venv/
