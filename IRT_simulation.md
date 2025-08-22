@@ -1,0 +1,1 @@
+IRT_simulation.html is a simulation of how the questions are delivered adaptively and give an indicative grade. This process happens BEFORE the AI Assisted marking happens
